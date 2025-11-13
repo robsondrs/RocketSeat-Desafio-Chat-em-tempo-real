@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat em Tempo Real</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>💬 Chat em Tempo Real</h1>
+            <div class="status">Conectado</div>
+        </div>
+        
+        <div class="chat-messages" id="messages"></div>
+        
+        <div class="chat-input-container">
+            <form id="form" class="chat-form">
+                <input 
+                    type="text" 
+                    id="input" 
+                    class="chat-input" 
+                    placeholder="Digite sua mensagem..." 
+                    autocomplete="off"
+                />
+                <button type="submit" class="send-button">Enviar</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/3.0.4/socket.io.js"></script>
+    <script>
+        var socket = io.connect('http://' + document.domain + ':' + location.port);
+        var messagesContainer = document.getElementById('messages');
+        var input = document.getElementById('input');
+        var form = document.getElementById('form');
+
+        function getCurrentTime() {
+            var now = new Date();
+            var hours = now.getHours().toString().padStart(2, '0');
+            var minutes = now.getMinutes().toString().padStart(2, '0');
+            return hours + ':' + minutes;
+        }
+
+        function addMessage(msg, isSystem = false) {
+            var messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + (isSystem ? 'system' : 'user');
+            
+            var contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = msg;
+            
+            var timeDiv = document.createElement('div');
+            timeDiv.className = 'message-time';
+            timeDiv.textContent = getCurrentTime();
+            
+            messageDiv.appendChild(contentDiv);
+            messageDiv.appendChild(timeDiv);
+            messagesContainer.appendChild(messageDiv);
+            
+            // Auto-scroll para a última mensagem
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        socket.on('message', function(msg) {
+            // Verifica se é uma mensagem do sistema (conectado/desconectado)
+            var isSystem = msg.includes('conectado') || msg.includes('desconectado');
+            addMessage(msg, isSystem);
+        });
+
+        form.onsubmit = function(e) {
+            e.preventDefault();
+            var message = input.value.trim();
+            
+            if (message) {
+                socket.emit('message', message);
+                input.value = '';
+                input.focus();
+            }
+            return false;
+        };
+
+        // Focar no input quando a página carregar
+        input.focus();
+
+        // Permitir enviar com Enter
+        input.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                form.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>
